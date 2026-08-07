@@ -208,8 +208,8 @@ export function FundExperience() {
           </div>
           <p>
             Fund return includes cash and every security held at each point in
-            time. The current chart contains live observations from this local
-            session only; no historical results have been fabricated.
+            time. The chart contains only genuine observations stored by the
+            secure reporting service; no historical results have been fabricated.
           </p>
         </div>
         <div className="chart-panel">
@@ -219,8 +219,8 @@ export function FundExperience() {
               <strong>{history.length ? signed(history.at(-1)!.returnPct, "%") : "—"}</strong>
             </div>
             <div className="timeframes" aria-label="Performance period availability">
-              <button className="active" type="button">Session</button>
-              {['1D', '1W', '1M', 'YTD', 'ALL'].map((period) => <button key={period} type="button" disabled title="Available after persistent history is connected">{period}</button>)}
+              <button className="active" type="button">Live history</button>
+              {['1D', '1W', '1M', 'YTD', 'ALL'].map((period) => <button key={period} type="button" disabled title="Additional period controls will arrive with the durable transaction ledger">{period}</button>)}
             </div>
           </div>
           <HistoryChart history={history} unavailable={Boolean(error)} />

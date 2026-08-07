@@ -37,3 +37,7 @@ yarn-error.log*
 
 /dist/
 /.wrangler/
+/worker-api/.dev.vars
+/worker-api/.env*
+/worker-api/node_modules/
+/worker-api/.wrangler/
