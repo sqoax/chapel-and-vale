@@ -1,27 +1,15 @@
 export const ALPACA_URL =
   "https://data.alpaca.markets/v2/stocks/trades/latest?symbols=UBER,META&feed=iex";
 
-const COMPANY_NAMES: Record<string, string> = {
+const COMPANY_NAMES = {
   UBER: "Uber Technologies, Inc.",
   META: "Meta Platforms, Inc.",
 };
 
-type PositionConfig = { symbol: string; shares: number; entryPrice: number };
-
-type FundConfig = {
-  alpacaApiKey: string;
-  alpacaSecretKey: string;
-  initialCapital: number;
-  inceptionDate: string | null;
-  positions: PositionConfig[];
-};
-
-export type Observation = { timestamp: string; nav: number; returnPct: number };
-
-const history: Observation[] = [];
+const history = [];
 const HISTORY_INTERVAL_MS = 60_000;
 
-function positiveNumber(value: string | undefined, name: string) {
+function positiveNumber(value, name) {
   const number = Number(value);
   if (!Number.isFinite(number) || number <= 0) {
     throw new Error(`The server is missing a valid ${name} configuration value.`);
@@ -29,7 +17,7 @@ function positiveNumber(value: string | undefined, name: string) {
   return number;
 }
 
-export function readConfig(env = process.env): FundConfig {
+export function readConfig(env = process.env) {
   const alpacaApiKey = env.ALPACA_API_KEY?.trim();
   const alpacaSecretKey = env.ALPACA_SECRET_KEY?.trim();
   if (!alpacaApiKey || !alpacaSecretKey) {
@@ -48,12 +36,12 @@ export function readConfig(env = process.env): FundConfig {
   };
 }
 
-function round(value: number, places: number) {
+function round(value, places) {
   const factor = 10 ** places;
   return Math.round((value + Number.EPSILON) * factor) / factor;
 }
 
-export function calculateFund(config: FundConfig, prices: Record<string, number>, timestamp = new Date().toISOString()) {
+export function calculateFund(config, prices, timestamp = new Date().toISOString()) {
   const positions = config.positions.map((position) => {
     const currentPrice = prices[position.symbol];
     if (!Number.isFinite(currentPrice) || currentPrice <= 0) {
@@ -61,8 +49,7 @@ export function calculateFund(config: FundConfig, prices: Record<string, number>
     }
     const costBasis = position.shares * position.entryPrice;
     const marketValue = position.shares * currentPrice;
-    const unrealizedPL = marketValue - costBasis;
-    return { ...position, currentPrice, costBasis, marketValue, unrealizedPL };
+    return { ...position, currentPrice, costBasis, marketValue, unrealizedPL: marketValue - costBasis };
   });
 
   const totalCostBasis = positions.reduce((sum, position) => sum + position.costBasis, 0);
@@ -96,16 +83,15 @@ export function calculateFund(config: FundConfig, prices: Record<string, number>
   };
 }
 
-export async function getFund() {
-  const config = readConfig();
-  let response: Response;
+export async function getFund({ env = process.env, fetchImpl = fetch, now = () => new Date() } = {}) {
+  const config = readConfig(env);
+  let response;
   try {
-    response = await fetch(ALPACA_URL, {
+    response = await fetchImpl(ALPACA_URL, {
       headers: {
         "APCA-API-KEY-ID": config.alpacaApiKey,
         "APCA-API-SECRET-KEY": config.alpacaSecretKey,
       },
-      cache: "no-store",
       signal: AbortSignal.timeout(8_000),
     });
   } catch {
@@ -117,9 +103,9 @@ export async function getFund() {
     throw new Error("Market data is temporarily unavailable.");
   }
 
-  const data = await response.json() as { trades?: Record<string, { p?: number }> };
+  const data = await response.json();
   const prices = Object.fromEntries(config.positions.map(({ symbol }) => [symbol, Number(data.trades?.[symbol]?.p)]));
-  const fund = calculateFund(config, prices);
+  const fund = calculateFund(config, prices, now().toISOString());
   const last = history.at(-1);
   if (!last || Date.parse(fund.timestamp) - Date.parse(last.timestamp) >= HISTORY_INTERVAL_MS) {
     history.push({ timestamp: fund.timestamp, nav: fund.nav, returnPct: fund.returnPct });
