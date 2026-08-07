@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "chapel-vale-fund-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-07",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "vars": {
+    "INITIAL_CAPITAL": "500",
+    "INCEPTION_DATE": "",
+    "UBER_SHARES": "1.049718",
+    "UBER_ENTRY_PRICE": "71.45",
+    "META_SHARES": "0.126777",
+    "META_ENTRY_PRICE": "591.59"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "chapel-vale-fund-history",
+      "database_id": "1a30539d-b8ea-4cad-85dc-39fa161c2102",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01
+    }
+  }
+}

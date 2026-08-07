@@ -7,7 +7,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default defineConfig([
-  globalIgnores(["dist/**", "node_modules/**", ".next/**", ".vinext/**", ".wrangler/**"]),
+  globalIgnores(["dist/**", "node_modules/**", ".next/**", ".vinext/**", ".wrangler/**", "worker-api/src/worker-configuration.d.ts"]),
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   react.configs.flat.recommended,

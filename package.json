@@ -10,7 +10,7 @@
     "dev": "vite",
     "dev:api": "node --env-file=.env.local server/index.js",
     "build": "tsc --noEmit && vite build",
-    "test": "npm run build && node --test",
+    "test": "npm run build && node --test tests/site.test.mjs",
     "lint": "eslint . --ignore-pattern dist"
   },
   "dependencies": {

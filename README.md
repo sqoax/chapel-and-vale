@@ -11,16 +11,17 @@ GitHub repository
   → static Vite build
   → GitHub Pages / chapelandvale.com
 
-Optional market-data service
+Cloudflare Worker market-data service
   → Alpaca IEX
   → fund accounting
+  → persistent D1 NAV observations
   → sanitized /api/fund and /api/history
   → browser
 ```
 
 GitHub Pages cannot run the market-data service. The production frontend does
-not contain Alpaca credentials and deliberately shows live reporting as paused
-until a secure API URL is configured.
+not contain Alpaca credentials; it receives sanitized public fund data from the
+Worker URL configured as `VITE_FUND_API_URL`.
 
 ## Frontend development
 
@@ -44,25 +45,26 @@ npm run dev:api
 Keep that command running alongside `npm run dev`. Vite proxies local `/api`
 requests to `http://localhost:8787`.
 
-## Production market data later
+## Production market data
 
-Deploy the `server/` directory to a small server-side runtime such as a
-Cloudflare Worker, Fly.io service, Render service, or equivalent. It needs:
+The production API is in `worker-api/`. Alpaca credentials are encrypted
+Cloudflare Worker secrets, while D1 stores at most one genuine NAV observation
+per minute. The Worker exposes:
 
-- the Alpaca credentials as encrypted runtime secrets;
-- the existing `GET /api/fund` and `GET /api/history` routes;
-- HTTPS and CORS restricted to `chapelandvale.com`;
-- `VITE_FUND_API_URL` set during the Pages build to that service's public URL.
+- `GET /api/fund`
+- `GET /api/history`
 
-No database is required for the first live-data restoration. Persistent
-performance periods will later need a transaction ledger and durable NAV
-observations.
+Run `npm ci --prefix worker-api` and `npm test --prefix worker-api` for local
+Worker tests. Deployment uses `npm run deploy --prefix worker-api`. Secrets are
+set interactively with Wrangler and must never be placed in this repository.
 
 ## Deployment
 
 Every push to `main` runs lint, tests, a production build, and GitHub Pages
 deployment. The custom domain is configured in the repository's Pages settings;
 `public/CNAME` is retained as a portable declaration for static-hosting tools.
+The Pages build receives the public API URL from the repository variable
+`VITE_FUND_API_URL`; it is not a credential.
 
 Useful commands:
 
