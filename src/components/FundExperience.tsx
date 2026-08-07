@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 type Position = {
@@ -47,11 +45,14 @@ const CHART_WIDTH = 1000;
 const CHART_HEIGHT = 360;
 const CHART_PAD = { top: 26, right: 26, bottom: 42, left: 62 } as const;
 
+const configuredApiUrl = import.meta.env.VITE_FUND_API_URL?.replace(/\/$/, "");
+const apiBaseUrl = configuredApiUrl || (import.meta.env.DEV ? "" : null);
+
 function signed(value: number, suffix = "") {
   return `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(2)}${suffix}`;
 }
 
-function HistoryChart({ history }: { history: Observation[] }) {
+function HistoryChart({ history, unavailable }: { history: Observation[]; unavailable: boolean }) {
   const chart = useMemo(() => {
     if (!history.length) return null;
     const values = history.map((point) => point.returnPct);
@@ -72,7 +73,7 @@ function HistoryChart({ history }: { history: Observation[] }) {
   if (!chart) {
     return (
       <div className="chart-empty">
-        <span>Awaiting the first live observation</span>
+        <span>{unavailable ? "Live history will return with the secure data service" : "Awaiting the first live observation"}</span>
         <div />
       </div>
     );
@@ -114,13 +115,17 @@ export function FundExperience() {
   const [refreshing, setRefreshing] = useState(false);
 
   const refresh = useCallback(async () => {
+    if (apiBaseUrl === null) {
+      setError("Live reporting is paused while the secure market-data service is being connected.");
+      return;
+    }
     setRefreshing(true);
     try {
-      const fundResponse = await fetch("/api/fund", { cache: "no-store" });
+      const fundResponse = await fetch(`${apiBaseUrl}/api/fund`, { cache: "no-store" });
       const fundBody = await fundResponse.json() as Fund & { error?: string };
       if (!fundResponse.ok) throw new Error(fundBody.error || "Live portfolio data is temporarily unavailable.");
       setFund(fundBody);
-      const historyResponse = await fetch("/api/history", { cache: "no-store" });
+      const historyResponse = await fetch(`${apiBaseUrl}/api/history`, { cache: "no-store" });
       const historyBody = await historyResponse.json() as Observation[];
       if (historyResponse.ok) setHistory(historyBody);
       setError(null);
@@ -162,7 +167,7 @@ export function FundExperience() {
               <span>Live data unavailable</span>
               <p>{error}</p>
             </div>
-            <button type="button" onClick={() => void refresh()} disabled={refreshing}>Try again</button>
+            {apiBaseUrl !== null && <button type="button" onClick={() => void refresh()} disabled={refreshing}>Try again</button>}
           </div>
         ) : (
           <div className="metrics-row" aria-live="polite">
@@ -218,7 +223,7 @@ export function FundExperience() {
               {['1D', '1W', '1M', 'YTD', 'ALL'].map((period) => <button key={period} type="button" disabled title="Available after persistent history is connected">{period}</button>)}
             </div>
           </div>
-          <HistoryChart history={history} />
+          <HistoryChart history={history} unavailable={Boolean(error)} />
           <div className="chart-caption">
             <span><i className="legend-line" /> Chapel &amp; Vale total fund return</span>
             <span>{history.length} live observation{history.length === 1 ? "" : "s"} · Source: {fund?.priceSource ?? "Alpaca IEX"}</span>
@@ -265,7 +270,7 @@ export function FundExperience() {
                   <td data-label="Unrealized P/L" className={position.unrealizedPL < 0 ? "negative" : "positive"}><strong>{signed(position.unrealizedReturnPct, "%")}</strong><span>{signed(position.unrealizedPL)}</span></td>
                 </tr>
               )) ?? (
-                <tr className="loading-row"><td colSpan={6}>Connecting to live holdings…</td></tr>
+                <tr className="loading-row"><td colSpan={6}>{error ? "Live holdings will return when the secure market-data service is connected." : "Connecting to live holdings…"}</td></tr>
               )}
               {fund && (
                 <tr className="cash-row">
