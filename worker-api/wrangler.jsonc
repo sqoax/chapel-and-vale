@@ -6,12 +6,12 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "vars": {
-    "INITIAL_CAPITAL": "500",
+    "INITIAL_CAPITAL": "1000",
     "INCEPTION_DATE": "",
-    "UBER_SHARES": "1.049718",
-    "UBER_ENTRY_PRICE": "71.45",
-    "META_SHARES": "0.126777",
-    "META_ENTRY_PRICE": "591.59"
+    "UBER_SHARES": "2.04985135",
+    "UBER_ENTRY_PRICE": "73.17718478",
+    "META_SHARES": "0.25348117",
+    "META_ENTRY_PRICE": "591.75995116"
   },
   "d1_databases": [
     {

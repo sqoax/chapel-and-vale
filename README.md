@@ -14,7 +14,8 @@ GitHub repository
 Cloudflare Worker market-data service
   → Alpaca IEX
   → fund accounting
-  → persistent D1 NAV observations
+  → contribution-adjusted performance accounting
+  → persistent D1 NAV observations and capital bases
   → sanitized /api/fund and /api/history
   → browser
 ```
@@ -57,6 +58,8 @@ per minute. The Worker exposes:
 Run `npm ci --prefix worker-api` and `npm test --prefix worker-api` for local
 Worker tests. Deployment uses `npm run deploy --prefix worker-api`. Secrets are
 set interactively with Wrangler and must never be placed in this repository.
+Apply pending D1 migrations before deploying a Worker version that depends on
+them: `npx wrangler d1 migrations apply chapel-vale-fund-history --remote --config worker-api/wrangler.jsonc`.
 
 ## Deployment
 

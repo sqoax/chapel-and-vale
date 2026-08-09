@@ -88,6 +88,45 @@ describe("Chapel & Vale fund Worker", () => {
     ]);
   });
 
+  it("excludes a mid-period capital contribution from linked performance", async () => {
+    await env.DB.prepare(
+      `INSERT INTO nav_observations
+       (minute, timestamp, nav, return_pct, contributed_capital)
+       VALUES (?1, ?2, ?3, ?4, ?5)`,
+    )
+      .bind(29_771_279, "2026-08-09T11:59:00.000Z", 510, 2, 500)
+      .run();
+
+    const currentEntryPrices = {
+      UBER: 73.17718478 + 10 / 2.04985135,
+      META: 591.75995116,
+    };
+    const ctx = createExecutionContext();
+    const response = await handleRequest(
+      new Request("https://api.example.com/api/fund"),
+      env,
+      ctx,
+      async () => Response.json({
+        trades: {
+          UBER: { p: currentEntryPrices.UBER },
+          META: { p: currentEntryPrices.META },
+        },
+      }),
+      () => new Date("2026-08-09T12:00:00.000Z"),
+    );
+    await waitOnExecutionContext(ctx);
+
+    const fund = await response.json<{ initialCapital: number; nav: number; returnPct: number }>();
+    expect(fund.initialCapital).toBe(1_000);
+    expect(fund.nav).toBe(1_010);
+    expect(fund.returnPct).toBe(2);
+
+    const observation = await env.DB.prepare(
+      "SELECT contributed_capital AS contributedCapital FROM nav_observations ORDER BY minute DESC LIMIT 1",
+    ).first<{ contributedCapital: number }>();
+    expect(observation?.contributedCapital).toBe(1_000);
+  });
+
   it("does not grant CORS access to unrelated origins", async () => {
     const response = await handleRequest(
       new Request("https://api.example.com/api/history", {

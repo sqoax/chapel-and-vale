@@ -64,6 +64,10 @@ type HistoryRow = {
   returnPct: number;
 };
 
+type PerformanceObservation = HistoryRow & {
+  contributedCapital: number;
+};
+
 type Fetcher = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
 class PublicError extends Error {
@@ -182,6 +186,24 @@ export function calculateFund(
   };
 }
 
+export function calculateContributionAdjustedReturn(
+  fund: Pick<Fund, "nav" | "initialCapital">,
+  previous: PerformanceObservation | null,
+): number {
+  if (!previous) {
+    return round((fund.nav / fund.initialCapital - 1) * 100, 3);
+  }
+
+  const capitalFlow = fund.initialCapital - previous.contributedCapital;
+  const openingValueAfterFlow = previous.nav + capitalFlow;
+  if (!Number.isFinite(openingValueAfterFlow) || openingValueAfterFlow <= 0) {
+    throw new PublicError(500, "The fund data service is temporarily unavailable.", "invalid_capital_flow");
+  }
+
+  const linkedGrowth = (1 + previous.returnPct / 100) * (fund.nav / openingValueAfterFlow);
+  return round((linkedGrowth - 1) * 100, 3);
+}
+
 async function fetchFund(
   env: WorkerBindings,
   fetchImpl: Fetcher,
@@ -241,10 +263,24 @@ async function recordObservation(db: D1Database, fund: Fund): Promise<void> {
   const minute = Math.floor(Date.parse(fund.timestamp) / 60_000);
   await db
     .prepare(
-      "INSERT OR IGNORE INTO nav_observations (minute, timestamp, nav, return_pct) VALUES (?1, ?2, ?3, ?4)",
+      `INSERT OR IGNORE INTO nav_observations
+       (minute, timestamp, nav, return_pct, contributed_capital)
+       VALUES (?1, ?2, ?3, ?4, ?5)`,
     )
-    .bind(minute, fund.timestamp, fund.nav, fund.returnPct)
+    .bind(minute, fund.timestamp, fund.nav, fund.returnPct, fund.initialCapital)
     .run();
+}
+
+async function getLatestObservation(db: D1Database): Promise<PerformanceObservation | null> {
+  return db
+    .prepare(
+      `SELECT timestamp, nav, return_pct AS returnPct,
+              contributed_capital AS contributedCapital
+       FROM nav_observations
+       ORDER BY minute DESC
+       LIMIT 1`,
+    )
+    .first<PerformanceObservation>();
 }
 
 async function getHistory(db: D1Database): Promise<HistoryRow[]> {
@@ -307,7 +343,14 @@ export async function handleRequest(
 
   try {
     if (url.pathname === "/api/fund") {
-      const fund = await fetchFund(env, fetchImpl, now);
+      const unadjustedFund = await fetchFund(env, fetchImpl, now);
+      const fund = {
+        ...unadjustedFund,
+        returnPct: calculateContributionAdjustedReturn(
+          unadjustedFund,
+          await getLatestObservation(env.DB),
+        ),
+      };
       ctx.waitUntil(
         recordObservation(env.DB, fund).catch(() => {
           logFailure("NAV observation write failed", "history_write", url.pathname);

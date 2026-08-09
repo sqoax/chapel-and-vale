@@ -179,7 +179,7 @@ export function FundExperience() {
             <div className="metric">
               <span>Since inception</span>
               <strong className={fund && fund.returnPct < 0 ? "negative" : ""}>{fund ? signed(fund.returnPct, "%") : "—"}</strong>
-              <small>Dollar-weighted portfolio return</small>
+              <small>Contribution-adjusted portfolio return</small>
             </div>
             <div className="metric">
               <span>Cash</span>
@@ -208,8 +208,9 @@ export function FundExperience() {
           </div>
           <p>
             Fund return includes cash and every security held at each point in
-            time. The chart contains only genuine observations stored by the
-            secure reporting service; no historical results have been fabricated.
+            time and excludes the effect of external capital contributions. The
+            chart contains only genuine observations stored by the secure
+            reporting service; no historical results have been fabricated.
           </p>
         </div>
         <div className="chart-panel">
@@ -284,7 +285,7 @@ export function FundExperience() {
           </table>
         </div>
         <div className="portfolio-note">
-          <span>Initial capital {fund ? compactMoney.format(fund.initialCapital) : "$500"}</span>
+          <span>Contributed capital {fund ? compactMoney.format(fund.initialCapital) : "$1,000"}</span>
           <span>Prices reflect the latest available IEX trade and may be delayed.</span>
         </div>
       </section>
