@@ -1,11 +1,12 @@
 const ALPACA_URL =
-  "https://data.alpaca.markets/v2/stocks/trades/latest?symbols=UBER,META&feed=iex";
+  "https://data.alpaca.markets/v2/stocks/trades/latest?symbols=UBER,META,CRM&feed=iex";
 const ALPACA_TIMEOUT_MS = 8_000;
 const HISTORY_LIMIT = 10_080;
 
 const COMPANY_NAMES: Record<string, string> = {
   UBER: "Uber Technologies, Inc.",
   META: "Meta Platforms, Inc.",
+  CRM: "Salesforce, Inc.",
 };
 
 const ALLOWED_ORIGINS = new Set([
@@ -21,7 +22,7 @@ type WorkerBindings = Env & {
 };
 
 type PositionConfig = {
-  symbol: "UBER" | "META";
+  symbol: "UBER" | "META" | "CRM";
   shares: number;
   entryPrice: number;
 };
@@ -110,6 +111,11 @@ function readConfig(env: WorkerBindings): FundConfig {
         symbol: "META",
         shares: positiveNumber(env.META_SHARES, "META_SHARES"),
         entryPrice: positiveNumber(env.META_ENTRY_PRICE, "META_ENTRY_PRICE"),
+      },
+      {
+        symbol: "CRM",
+        shares: positiveNumber(env.CRM_SHARES, "CRM_SHARES"),
+        entryPrice: positiveNumber(env.CRM_ENTRY_PRICE, "CRM_ENTRY_PRICE"),
       },
     ],
   };
