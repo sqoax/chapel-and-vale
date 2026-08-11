@@ -13,7 +13,9 @@
     "META_SHARES": "0.25348117",
     "META_ENTRY_PRICE": "591.75995116",
     "CRM_SHARES": "0.512019",
-    "CRM_ENTRY_PRICE": "195.31"
+    "CRM_ENTRY_PRICE": "195.31",
+    "SNAP_SHARES": "14.044943",
+    "SNAP_ENTRY_PRICE": "5.34"
   },
   "d1_databases": [
     {

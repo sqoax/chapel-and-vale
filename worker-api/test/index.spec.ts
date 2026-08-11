@@ -25,11 +25,12 @@ const ALPACA_BODY = {
     UBER: { p: 72.61 },
     META: { p: 600 },
     CRM: { p: 200 },
+    SNAP: { p: 5.5 },
   },
 };
 
 const successFetch: typeof fetch = async (input, init) => {
-  expect(String(input)).toContain("symbols=UBER,META,CRM");
+  expect(String(input)).toContain("symbols=UBER,META,CRM,SNAP");
   const headers = new Headers(init?.headers);
   expect(headers.get("APCA-API-KEY-ID")).toBe("test-key");
   expect(headers.get("APCA-API-SECRET-KEY")).toBe("test-secret");
@@ -75,7 +76,7 @@ describe("Chapel & Vale fund Worker", () => {
         weight: number;
       }>;
     }>();
-    expect(fund.positions.map((position) => position.symbol)).toEqual(["UBER", "META", "CRM"]);
+    expect(fund.positions.map((position) => position.symbol)).toEqual(["UBER", "META", "CRM", "SNAP"]);
     expect(fund.positions[2]).toMatchObject({
       symbol: "CRM",
       company: "Salesforce, Inc.",
@@ -88,7 +89,19 @@ describe("Chapel & Vale fund Worker", () => {
       unrealizedReturnPct: 2.4,
       weight: expect.any(Number),
     });
-    expect(fund.cash).toBe(600);
+    expect(fund.positions[3]).toMatchObject({
+      symbol: "SNAP",
+      company: "Snap Inc.",
+      shares: 14.044943,
+      entryPrice: 5.34,
+      currentPrice: 5.5,
+      costBasis: 75,
+      marketValue: 77.25,
+      unrealizedPL: 2.25,
+      unrealizedReturnPct: 3,
+      weight: 7.68,
+    });
+    expect(fund.cash).toBe(525);
     const composition = fund.cash + fund.positions.reduce((sum, position) => sum + position.marketValue, 0);
     const totalWeight = fund.cashWeight + fund.positions.reduce((sum, position) => sum + position.weight, 0);
     expect(composition).toBeCloseTo(fund.nav, 2);
@@ -127,6 +140,7 @@ describe("Chapel & Vale fund Worker", () => {
       UBER: 73.17718478 + 10 / 2.04985135,
       META: 591.75995116,
       CRM: 195.31,
+      SNAP: 5.34,
     };
     const ctx = createExecutionContext();
     const response = await handleRequest(
@@ -138,6 +152,7 @@ describe("Chapel & Vale fund Worker", () => {
           UBER: { p: currentEntryPrices.UBER },
           META: { p: currentEntryPrices.META },
           CRM: { p: currentEntryPrices.CRM },
+          SNAP: { p: currentEntryPrices.SNAP },
         },
       }),
       () => new Date("2026-08-09T12:00:00.000Z"),
@@ -192,6 +207,7 @@ describe("Chapel & Vale fund Worker", () => {
     const malformedBody = await malformed.text();
     expect(malformedBody).not.toContain("META");
     expect(malformedBody).not.toContain("CRM");
+    expect(malformedBody).not.toContain("SNAP");
   });
 
   it("handles Alpaca timeouts and network failures without leaking details", async () => {
